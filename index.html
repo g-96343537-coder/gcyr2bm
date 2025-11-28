@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latihan Penjodoh Bilangan (Tahun 2)</title>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+body {
+  font-family: "Comic Neue", sans-serif;
+  font-size: 14px;
+  background: url('https://static.vecteezy.com/system/resources/previews/022/574/885/original/flat-design-colorful-kids-background-free-vector.jpg') no-repeat center center fixed;
+  padding: 20px;
+  color: #000;
+}
+h1 { font-size: 2rem; text-align: center; margin-bottom: 20px; }
+#q-index { font-size: 1.2rem; margin-bottom: 12px; }
+#question { font-size: 1.4rem; margin-bottom: 20px; }
+.opt {
+  font-size: 1.3rem;
+  padding: 12px 18px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  border: 2px solid #d0d0d0;
+  background: rgba(255,255,255,0.9);
+  cursor: pointer;
+}
+.opt.correct { background: rgba(90,220,100,0.9); border-color:#56d56c; }
+.opt.wrong { background: rgba(255,200,200,0.9); border-color:#ff7b7b; }
+#nextBtn {
+  font-size: 1.4rem;
+  padding: 12px 24px;
+  background: #7dbbff;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  margin-top: 18px;
+}
+#restart { font-size: 1.1rem; padding: 6px 14px; margin-left:10px; }
+.score { font-size: 1.3rem; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div id="wrapper" style="background:rgba(255,255,255,0.85); padding:20px; border-radius:16px; max-width:800px; margin:0 auto;">
+<h1>Latihan Penjodoh Bilangan (Tahun 2)</h1>
+<div id="q-index">Soalan <span id="cur">1</span> / <span id="total">0</span></div>
+<div id="question"></div>
+<div id="options"></div>
+<div class="controls">
+  <div class="score" id="score">Markah: 0</div>
+  <button id="nextBtn" disabled>Soalan Seterusnya</button>
+  <button id="restart">Ulang Semula</button>
+</div>
+
+<script>
+// ====== Data Baru (Penjodoh Bilangan) ======
+const rawData = `
+1,Ayah menggunakan se__________ pisau yang tajam untuk memotong daging. A. batang B. bilah C. butir,B
+2,Posmen itu menyerahkan se__________ surat kepada abang di hadapan rumah. A. keping B. helai C. pucuk,C
+3,Kakak memakai se__________ cincin emas di jari manisnya. A. bentuk B. buah C. biji,A
+4,Ibu membeli se__________ payung kerana cuaca kelihatan mendung. A. batang B. kaki C. laras,B
+5,Adik meminta dua __________ kek coklat itu daripada ibu. A. potong B. ketul C. hiris,A
+6,Datuk sedang membaca se__________ surat khabar di beranda rumah. A. naskhah B. helai C. buah,A
+7,Puan Aminah membeli se__________ anggur yang manis untuk tetamunya. A. gugus B. jambak C. kelompok,A
+8,Ali terjumpa se__________ rantai leher di padang sekolah. A. utas B. urat C. rawan,A
+9,Emak memasukkan beberapa __________ ais ke dalam air sirap itu. A. biji B. ketul C. buah,B
+10,Polis menemui se__________ pistol di dalam beg penjahat itu. A. pucuk B. laras C. batang,A
+`;
+
+// ====== Parse CSV ======
+const data = rawData.trim().split("\n").map(line=>{
+  const parts = line.split(",");
+  const answer = parts.pop().trim().toUpperCase();
+  const qid = parts.shift();
+  const full = parts.join(",").trim();
+  const optStart = full.indexOf("A.");
+  const qtext = full.slice(0, optStart).trim();
+  const optRaw = full.slice(optStart);
+  const optParts = optRaw.split(/\s(?=[A-C]\.\s)/).map(s=>s.trim());
+  const opts = optParts.map(op => op.replace(/^[A-C]\.\s*/, ""));
+  while (opts.length < 3) opts.push("(缺失)");
+  return { q: qtext, options: opts, answer: {A:0,B:1,C:2}[answer] };
+});
+
+document.getElementById('total').textContent = data.length;
+let current=0, score=0, answered=false;
+
+function loadQuestion(){
+  answered=false;
+  document.getElementById('nextBtn').disabled = true;
+  const q = data[current];
+  document.getElementById('question').innerHTML = q.q;
+  document.getElementById('cur').textContent = current+1;
+  const optsDiv = document.getElementById('options');
+  optsDiv.innerHTML = '';
+  q.options.forEach((opt,i)=>{
+    const div = document.createElement('div');
+    div.className='opt';
+    div.innerHTML = opt;
+    div.addEventListener('click',()=>selectOption(div,i));
+    optsDiv.appendChild(div);
+  });
+  MathJax.typesetPromise();
+}
+
+function selectOption(el,index){
+  if(answered) return;
+  answered=true;
+  const q = data[current];
+  const all = document.querySelectorAll('.opt');
+  all.forEach((d,i)=>{ if(i===q.answer) d.classList.add('correct'); });
+  if(index!==q.answer) el.classList.add('wrong'); else score++;
+  document.getElementById('score').textContent='Markah: '+score;
+  document.getElementById('nextBtn').disabled=false;
+}
+
+document.getElementById('nextBtn').addEventListener('click',()=>{
+  current++;
+  if(current>=data.length){
+    alert('Latihan tamat! Jumlah markah: ' + score);
+    return;
+  }
+  loadQuestion();
+});
+
+document.getElementById('restart').addEventListener('click',()=>{
+  if(confirm('Adakah anda mahu mengulang semula latihan?')){
+    current=0;
+    score=0;
+    document.getElementById('score').textContent='Markah: 0';
+    loadQuestion();
+  }
+});
+
+loadQuestion();
+</script>
+</div>
+</body>
+</html>
